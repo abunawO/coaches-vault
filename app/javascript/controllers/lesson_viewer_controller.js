@@ -8,8 +8,10 @@ export default class extends Controller {
     "slide",
     "dot",
     "stepButton",
-    "counterCurrent",
-    "counterTotal",
+    "counter",
+    "imageDialog",
+    "expandedImage",
+    "zoomButton",
     "currentKind",
     "aboutBody",
     "aboutToggle"
@@ -21,16 +23,17 @@ export default class extends Controller {
 
     this.pointerDownHandler = this.onPointerDown.bind(this)
     this.pointerMoveHandler = this.onPointerMove.bind(this)
+    this.pointerCancelHandler = () => {
+      this.isDragging = false
+      this.update()
+    }
     this.pointerUpHandler = this.onPointerUp.bind(this)
 
     if (this.hasTrackTarget) {
       this.trackTarget.addEventListener("pointerdown", this.pointerDownHandler)
       this.trackTarget.addEventListener("pointermove", this.pointerMoveHandler)
       this.trackTarget.addEventListener("pointerup", this.pointerUpHandler)
-      this.trackTarget.addEventListener("pointerleave", this.pointerUpHandler)
-      this.trackTarget.addEventListener("touchstart", this.pointerDownHandler, { passive: true })
-      this.trackTarget.addEventListener("touchmove", this.pointerMoveHandler, { passive: true })
-      this.trackTarget.addEventListener("touchend", this.pointerUpHandler)
+      this.trackTarget.addEventListener("pointercancel", this.pointerCancelHandler)
     }
 
     this.startX = 0
@@ -53,10 +56,27 @@ export default class extends Controller {
     this.trackTarget.removeEventListener("pointerdown", this.pointerDownHandler)
     this.trackTarget.removeEventListener("pointermove", this.pointerMoveHandler)
     this.trackTarget.removeEventListener("pointerup", this.pointerUpHandler)
-    this.trackTarget.removeEventListener("pointerleave", this.pointerUpHandler)
-    this.trackTarget.removeEventListener("touchstart", this.pointerDownHandler)
-    this.trackTarget.removeEventListener("touchmove", this.pointerMoveHandler)
-    this.trackTarget.removeEventListener("touchend", this.pointerUpHandler)
+    this.trackTarget.removeEventListener("pointercancel", this.pointerCancelHandler)
+  }
+
+  expandImage(event) {
+    if (event.detail && this.didDrag) return
+
+    const image = event.currentTarget.querySelector("img")
+    this.expandedImageTarget.src = image.currentSrc || image.src
+    this.expandedImageTarget.alt = image.alt
+    this.expandedImageTarget.classList.remove("is-zoomed")
+    this.zoomButtonTarget.textContent = "Zoom in"
+    this.imageDialogTarget.showModal()
+  }
+
+  toggleZoom() {
+    const zoomed = this.expandedImageTarget.classList.toggle("is-zoomed")
+    this.zoomButtonTarget.textContent = zoomed ? "Fit image" : "Zoom in"
+  }
+
+  closeImage() {
+    this.imageDialogTarget.close()
   }
 
   prev() {
@@ -153,11 +173,13 @@ export default class extends Controller {
     }
 
     this.slideTargets.forEach((slide, idx) => {
+      slide.inert = idx !== this.index
       slide.classList.toggle("is-active", idx === this.index)
     })
 
     if (this.hasDotTarget) {
       this.dotTargets.forEach((dot, idx) => {
+        dot.setAttribute("aria-current", idx === this.index ? "step" : "false")
         dot.classList.toggle("is-active", idx === this.index)
       })
     }
@@ -168,12 +190,8 @@ export default class extends Controller {
       })
     }
 
-    if (this.hasCounterCurrentTarget) {
-      this.counterCurrentTarget.textContent = String(this.index + 1)
-    }
-
-    if (this.hasCounterTotalTarget) {
-      this.counterTotalTarget.textContent = String(this.slideTargets.length)
+    if (this.hasCounterTarget) {
+      this.counterTarget.textContent = `Step ${this.index + 1} of ${this.slideTargets.length}`
     }
 
     if (this.hasCurrentKindTarget) {
@@ -230,8 +248,11 @@ export default class extends Controller {
   onPointerDown(event) {
     if (!this.hasTrackTarget) return
 
+    if (!event.isPrimary || event.button !== 0 || event.target.closest("video")) return
+    event.target.setPointerCapture(event.pointerId)
+    this.didDrag = false
     this.isDragging = true
-    this.startX = event.clientX || event.touches?.[0]?.clientX || 0
+    this.startX = event.clientX
     this.currentX = this.startX
     this.trackTarget.style.transition = "none"
   }
@@ -239,13 +260,15 @@ export default class extends Controller {
   onPointerMove(event) {
     if (!this.isDragging || !this.hasTrackTarget) return
 
-    const x = event.clientX || event.touches?.[0]?.clientX || 0
-    this.currentX = x
+    if (!event.isPrimary) return
+    this.currentX = event.clientX
     const delta = this.currentX - this.startX
+    if (Math.abs(delta) > 8) this.didDrag = true
     this.trackTarget.style.transform = `translateX(calc(-${this.index * 100}% + ${delta}px))`
   }
 
-  onPointerUp() {
+  onPointerUp(event) {
+    if (!event.isPrimary) return
     if (!this.isDragging || !this.hasTrackTarget) return
 
     this.isDragging = false

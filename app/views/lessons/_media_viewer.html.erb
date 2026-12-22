@@ -7,12 +7,7 @@
           <p class="lesson-viewer__kicker">Lesson Sequence</p>
           <h2 class="lesson-viewer__title">Current step</h2>
         </div>
-        <div class="lesson-viewer__status">
-          <span class="lesson-viewer__counter">
-            Step <span data-lesson-viewer-target="counterCurrent">1</span> of <span data-lesson-viewer-target="counterTotal"><%= media_slides.size %></span>
-          </span>
-          <span class="lesson-viewer__kind" data-lesson-viewer-target="currentKind"><%= lesson_media_kind_label(first_kind) %></span>
-        </div>
+        <span class="lesson-viewer__kind" data-lesson-viewer-target="currentKind"><%= lesson_media_kind_label(first_kind) %></span>
       </header>
 
       <div class="lesson-carousel" data-lesson-viewer-target="carousel">
@@ -32,9 +27,11 @@
                 data-index="<%= idx %>"
                 data-kind="<%= kind.to_s %>">
                 <% if kind.to_s == "image" && image_attached %>
-                  <div class="lesson-carousel__media lesson-carousel__media--image">
-                    <%= image_tag(image_file, alt: "#{lesson.title} step #{idx + 1}") %>
-                  </div>
+                  <button type="button" class="lesson-carousel__media lesson-carousel__media--image"
+                    aria-label="Expand image for step <%= idx + 1 %>" aria-haspopup="dialog"
+                    data-action="lesson-viewer#expandImage">
+                    <%= image_tag(image_file, draggable: false, alt: "#{lesson.title} step #{idx + 1}") %>
+                  </button>
                 <% elsif kind.to_s == "video" && video_attached %>
                   <div class="lesson-carousel__media lesson-carousel__media--video">
                     <video preload="metadata" playsinline data-inline-video>
@@ -86,14 +83,20 @@
               </article>
             <% end %>
           </div>
-
-          <% if media_slides.size > 1 %>
-            <button type="button" class="lesson-carousel__arrow lesson-carousel__arrow--left" data-action="lesson-viewer#prev" aria-label="Previous step">‹</button>
-            <button type="button" class="lesson-carousel__arrow lesson-carousel__arrow--right" data-action="lesson-viewer#next" aria-label="Next step">›</button>
-          <% end %>
         </div>
 
         <% if media_slides.size > 1 %>
+          <div class="lesson-carousel__controls">
+            <button type="button" class="lesson-carousel__arrow" data-action="lesson-viewer#prev" aria-label="Previous step">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>
+              <span>Previous</span>
+            </button>
+            <span class="lesson-viewer__counter" role="status" aria-atomic="true" data-lesson-viewer-target="counter">Step 1 of <%= media_slides.size %></span>
+            <button type="button" class="lesson-carousel__arrow" data-action="lesson-viewer#next" aria-label="Next step">
+              <span>Next</span>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg>
+            </button>
+          </div>
           <div class="lesson-carousel__dots">
             <% media_slides.each_with_index do |_slide, idx| %>
               <button
@@ -108,6 +111,17 @@
           </div>
         <% end %>
       </div>
+
+      <dialog class="lesson-image-dialog" data-lesson-viewer-target="imageDialog" aria-label="Expanded lesson image"
+        data-action="turbo:before-cache@document->lesson-viewer#closeImage">
+        <div class="lesson-image-dialog__toolbar">
+          <button type="button" data-action="lesson-viewer#toggleZoom" data-lesson-viewer-target="zoomButton">Zoom in</button>
+          <button type="button" data-action="lesson-viewer#closeImage" autofocus>Close</button>
+        </div>
+        <div class="lesson-image-dialog__viewport">
+          <img alt="" data-lesson-viewer-target="expandedImage">
+        </div>
+      </dialog>
     <% else %>
       <div class="lesson-carousel__empty">
         <p class="muted">No lesson media yet.</p>
