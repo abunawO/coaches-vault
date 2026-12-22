@@ -1,4 +1,5 @@
 class Lesson < ApplicationRecord
+  MAX_SLIDES = 20
   RECENT_WINDOW_DAYS = 7
 
   belongs_to :coach, class_name: "User"
@@ -107,11 +108,10 @@ class Lesson < ApplicationRecord
   end
 
   def slide_count_within_limit
-    max_slides = 10
     count = lesson_media.reject(&:marked_for_destruction?).size
-    return if count <= max_slides
+    return if count <= MAX_SLIDES
 
-    errors.add(:base, "You can add up to #{max_slides} slides per lesson.")
+    errors.add(:base, "You can add up to #{MAX_SLIDES} slides per lesson.")
   end
 
   def cover_image_type

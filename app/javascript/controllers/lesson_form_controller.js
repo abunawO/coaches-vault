@@ -4,6 +4,8 @@ import { LessonMediaBulkCoordinator } from "services/lesson_media_bulk_coordinat
 import { LessonMediaRowAdapter } from "adapters/lesson_media_row_adapter"
 
 export default class extends Controller {
+  static values = { maxSlides: Number }
+
   connect() {
     if (!this.element) return
     if (this.element.dataset.lessonFormInitialized === "true") return
@@ -12,7 +14,6 @@ export default class extends Controller {
 
     this.form = this.element
     this.cleanups = []
-    this.MAX_SLIDES = 10
     this.draftKind = null
     this.bulkFeedbackTimer = null
     this.nestedIndex = Number(this.element.dataset.lessonFormNestedIndex || Date.now())
@@ -408,7 +409,7 @@ export default class extends Controller {
 
     ;(this.addButtons || []).forEach((btn) => {
       this.on(btn, "click", () => {
-        if (this.currentSlidesCount() >= this.MAX_SLIDES) {
+        if (this.currentSlidesCount() >= this.maxSlidesValue) {
           this.updateSlideLimitState()
           return
         }
@@ -524,7 +525,7 @@ export default class extends Controller {
 
   updateSlideLimitState() {
     const count = this.currentSlidesCount()
-    const limitReached = count >= this.MAX_SLIDES
+    const limitReached = count >= this.maxSlidesValue
     ;[...this.addButtons, this.bulkAddButton, this.bulkDropzone].filter(Boolean).forEach((el) => {
       if (el.tagName === "BUTTON") el.disabled = limitReached
       el.classList.toggle("is-disabled", limitReached)
@@ -532,12 +533,12 @@ export default class extends Controller {
 
     if (this.slideLimitMessage) {
       this.slideLimitMessage.textContent = limitReached
-        ? "Slide limit reached (10). Remove a slide to add another."
-        : "You can add up to 10 slides per lesson."
+        ? `Slide limit reached (${this.maxSlidesValue}). Remove a slide to add another.`
+        : `You can add up to ${this.maxSlidesValue} slides per lesson.`
     }
 
     if (this.bulkUsage) {
-      this.bulkUsage.textContent = `${count} / ${this.MAX_SLIDES} slides used`
+      this.bulkUsage.textContent = `${count} / ${this.maxSlidesValue} slides used`
     }
   }
 
@@ -656,7 +657,7 @@ export default class extends Controller {
     const hasVideoFile = this.draftVideoFileInput && this.draftVideoFileInput.files.length > 0
     if (this.draftKind === "video" && !hasVideoFile && urlVal === "") return
 
-    if (this.currentSlidesCount() >= this.MAX_SLIDES) {
+    if (this.currentSlidesCount() >= this.maxSlidesValue) {
       this.updateSlideLimitState()
       return
     }
@@ -726,9 +727,9 @@ export default class extends Controller {
     const files = Array.from(fileList || [])
     if (files.length === 0 || !this.mediaList) return
 
-    const remaining = Math.max(this.MAX_SLIDES - this.currentSlidesCount(), 0)
+    const remaining = Math.max(this.maxSlidesValue - this.currentSlidesCount(), 0)
     if (remaining === 0) {
-      this.showBulkFeedback("Slide limit reached (10). Remove a slide to add more.")
+      this.showBulkFeedback(`Slide limit reached (${this.maxSlidesValue}). Remove a slide to add more.`)
       this.updateSlideLimitState()
       return
     }
@@ -749,7 +750,7 @@ export default class extends Controller {
     const overflowCount = Math.max(processResult.supportedCount - remaining, 0)
     const messages = []
     if (processResult.addedCount > 0) messages.push(`Added ${processResult.addedCount} slide${processResult.addedCount === 1 ? "" : "s"}.`)
-    if (overflowCount > 0) messages.push(`Only the first ${remaining} file${remaining === 1 ? "" : "s"} were added (max 10 slides).`)
+    if (overflowCount > 0) messages.push(`Only the first ${remaining} file${remaining === 1 ? "" : "s"} were added (max ${this.maxSlidesValue} slides).`)
     if (processResult.unsupportedCount > 0) messages.push(`${processResult.unsupportedCount} unsupported file${processResult.unsupportedCount === 1 ? "" : "s"} skipped.`)
     if (processResult.assignmentFailures > 0) messages.push("Your browser requires adding some files one at a time for uploads.")
     this.showBulkFeedback(messages.join(" "))

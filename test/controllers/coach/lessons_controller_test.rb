@@ -6,6 +6,17 @@ module Coach
       @coach = User.create!(email: "coach@example.com", password: "password", role: "coach")
     end
 
+    test "new lesson form passes the slide limit to Stimulus and shows it to coaches" do
+      @coach.update!(email_verified_at: Time.current)
+      log_in_as(@coach)
+      get new_coach_lesson_path
+
+      assert_response :success
+      assert_select "form[data-lesson-form-max-slides-value='20']"
+      assert_select "#slide-limit-message", "You can add up to 20 slides per lesson."
+      assert_select ".lesson-media-dropzone__hint", /Select up to 20 files/
+    end
+
     test "rerenders create with media signed_id and fields on validation failure" do
       log_in_as(@coach)
       blob = ActiveStorage::Blob.create_and_upload!(
