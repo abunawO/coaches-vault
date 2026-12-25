@@ -1,5 +1,5 @@
 class Lesson < ApplicationRecord
-  MAX_SLIDES = 20
+  MAX_SLIDES = 30
   RECENT_WINDOW_DAYS = 7
 
   belongs_to :coach, class_name: "User"
