@@ -12,9 +12,9 @@ module Coach
       get new_coach_lesson_path
 
       assert_response :success
-      assert_select "form[data-lesson-form-max-slides-value='50']"
-      assert_select "#slide-limit-message", "You can add up to 50 slides per lesson."
-      assert_select ".lesson-media-dropzone__hint", /Select up to 50 files/
+      assert_select "form[data-lesson-form-max-slides-value='60']"
+      assert_select "#slide-limit-message", "You can add up to 60 slides per lesson."
+      assert_select ".lesson-media-dropzone__hint", /Select up to 60 files/
     end
 
     test "rerenders create with media signed_id and fields on validation failure" do
